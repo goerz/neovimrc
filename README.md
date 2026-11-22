@@ -29,10 +29,10 @@ In markdown files, a "block" defaults to a fenced code block. Again, this is des
 
 ### Unicode normalization
 
-The same character can be stored in different ways: `é` as one code point (U+00E9) or as `e` followed by a combining accent (U+0065 U+0301), and look-alikes like `µ` (U+00B5, micro sign) and `μ` (U+03BC, Greek mu) are different code points. Search and `grep` treat these as different text. The setup in `lua/unicode_check.lua` handles this as follows:
+The same character can be stored in different ways: `é` as one code point (U+00E9) or as `e` followed by a combining accent (U+0065 U+0301). Search and `grep` treat these as different text, even though they are canonically equivalent and look identical. The setup in `lua/unicode_check.lua` handles this as follows:
 
 * Markdown, LaTeX, mail, and plain-text files are normalized to [NFC](https://unicode.org/reports/tr15/) (precomposed characters) on save. Only lines that change are touched. To skip a buffer, `:let b:nfc_on_save = v:false`. Code, in particular Julia, is never normalized automatically: string literals may depend on a specific form, and other people's files would change.
-* The statusline shows `◌` if the buffer contains text that is not in NFC, and `≢` if a character appears in more than one equivalent form, for example both precomposed and decomposed, or both `µ` and `μ`. Equivalent means equal after NFC, or after the look-alike folds that Julia applies to identifiers (`µ`→`μ`, `ℏ`→`ħ`, `ɛ`→`ε`).
+* The statusline shows `◌` if the buffer contains text that is not in NFC, and `≢` if a character appears in more than one form that is equal after NFC, for example both precomposed and decomposed `é`. In Julia buffers, `≢` also covers the look-alikes that Julia treats as the same character in identifiers (`µ` micro sign and `μ` Greek mu, `ℏ` and `ħ`, `ɛ` and `ε`). Elsewhere these are distinct characters, and NFC does not change them.
 * `:UnicodeCheck` lists every such location in the quickfix list.
 * `:NFC` normalizes the whole buffer, or a range of lines, to NFC.
 

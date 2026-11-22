@@ -55,7 +55,8 @@ local function count_ascii(lines, key)
 end
 
 -- Check `buf` for text that is not in NFC and for characters that appear in
--- more than one equivalent form (see `unicode.key`). Store the result for the
+-- more than one equivalent form (see `unicode.key`; Julia's look-alike folds
+-- apply only in Julia buffers). Store the result for the
 -- statusline and return it: { nfc = n, mixed = n, items = {...} }, where
 -- `nfc` counts the characters not in NFC, `mixed` counts the characters with
 -- mixed forms, and `items` is a quickfix list. Lines that are not valid UTF-8
@@ -68,6 +69,7 @@ function M.check(buf)
     return result
   end
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  local julia = vim.bo[buf].filetype == 'julia'
   local count = {}  -- count[key][form]: number of occurrences
   local where = {}  -- where[form]: list of { lnum, col }
   local seen = {}   -- seen[form]: { key = ..., nfc = ... }, computed once per form
@@ -80,7 +82,7 @@ function M.check(buf)
       local form, col = f[1], f[2]
       local info = seen[form]
       if not info then
-        info = { key = unicode.key(form), nfc = unicode.nfc(form) }
+        info = { key = unicode.key(form, julia), nfc = unicode.nfc(form) }
         seen[form] = info
       end
       local key, nfc = info.key, info.nfc
@@ -220,7 +222,8 @@ function M.setup()
     end,
   })
 
-  vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufWritePost' }, {
+  -- FileType: the check depends on it (Julia folds look-alikes)
+  vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufWritePost', 'FileType' }, {
     group = group,
     callback = function(ev) check_later(ev.buf, 0) end,
   })

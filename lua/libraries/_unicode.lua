@@ -249,19 +249,23 @@ function M.is_nfc(s)
   return normalized == s
 end
 
--- Look-alikes that Julia also folds in identifiers, beyond NFC
-local folds = {
+-- Look-alikes that Julia folds in identifiers, beyond NFC
+local julia_folds = {
   ['\u{00B5}'] = '\u{03BC}', -- µ MICRO SIGN → μ GREEK SMALL LETTER MU
   ['\u{210F}'] = '\u{0127}', -- ℏ PLANCK CONSTANT OVER TWO PI → ħ
   ['\u{025B}'] = '\u{03B5}', -- ɛ LATIN SMALL LETTER OPEN E → ε
 }
 
 -- Return the key under which equivalent forms of a character are grouped: its
--- NFC form, with the look-alikes folded that Julia also folds in identifiers
-function M.key(form)
+-- NFC form. If `julia` is true, also fold the look-alikes that Julia treats as
+-- the same identifier character; outside Julia code, they are distinct
+-- characters (µ for micro in units, μ as a Greek letter).
+function M.key(form, julia)
   local key = M.nfc(form) or form
-  for from, to in pairs(folds) do
-    key = key:gsub(from, to)  -- the UTF-8 bytes contain no pattern characters
+  if julia then
+    for from, to in pairs(julia_folds) do
+      key = key:gsub(from, to)  -- the UTF-8 bytes contain no pattern characters
+    end
   end
   return key
 end
